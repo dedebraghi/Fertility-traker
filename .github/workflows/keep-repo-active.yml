@@ -1,0 +1,27 @@
+name: Keep Repository Active
+
+on:
+  schedule:
+    # Un commit vuoto ogni 40 giorni circa (giorno 1 di ogni mese alle 03:00 UTC)
+    # impedisce a GitHub di disabilitare i workflow schedulati dopo 60 giorni di inattività
+    - cron: '0 3 1 * *'
+  workflow_dispatch:
+
+jobs:
+  keep-active:
+    name: Refresh GitHub Activity Timer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Create empty keep-alive commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore(ci): keep scheduled workflows active [skip ci]"
+          git push

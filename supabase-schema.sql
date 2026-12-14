@@ -77,12 +77,15 @@ CREATE POLICY "Users can manage their own daily entries"
 
 -- Trigger automatico per updated_at
 CREATE OR REPLACE FUNCTION public.handle_updated_at()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
 BEGIN
     NEW.updated_at = timezone('utc'::text, now());
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 DROP TRIGGER IF EXISTS set_cycles_updated_at ON public.cycles;
 CREATE TRIGGER set_cycles_updated_at
@@ -107,3 +110,10 @@ ALTER TABLE public.keep_alive ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "allow_anon_read" ON public.keep_alive;
 CREATE POLICY "allow_anon_read" ON public.keep_alive FOR SELECT TO anon USING (true);
 INSERT INTO public.keep_alive (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET pinged_at = now();
+
+-- =====================================================================
+-- DATA API GRANTS (Obbligatori su Supabase dal 30 ottobre 2026)
+-- =====================================================================
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.cycles TO authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.daily_entries TO authenticated, service_role;
+GRANT SELECT ON public.keep_alive TO anon, authenticated, service_role;
